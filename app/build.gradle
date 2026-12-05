@@ -10,11 +10,41 @@ android {
         applicationId 'com.ofek.londonguide'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        // CI sets GITHUB_RUN_NUMBER. The release tag build-N uses the same number,
+        // so the in-app updater compares it against BuildConfig.VERSION_CODE.
+        def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // One fixed key for every build. Android only installs an update over the
+    // old app when both are signed with the same key. The runner's default
+    // debug key is new on every CI run, so it cannot be used for updates.
+    // CI writes app/signing.keystore from the SIGNING_KEYSTORE_B64 repo secret.
+    // Without it, builds use the runner's throwaway debug key and updates
+    // cannot install over them.
+    def sharedKey = file('signing.keystore')
+    if (sharedKey.exists()) {
+        signingConfigs {
+            shared {
+                storeFile sharedKey
+                storePassword 'android'
+                keyAlias 'londonguide'
+                keyPassword 'android'
+            }
+        }
     }
 
     buildTypes {
+        if (sharedKey.exists()) {
+            debug {
+                signingConfig signingConfigs.shared
+            }
+        }
         release {
             minifyEnabled false
         }

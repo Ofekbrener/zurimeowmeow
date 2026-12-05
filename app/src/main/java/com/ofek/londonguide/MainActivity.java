@@ -41,6 +41,7 @@ public class MainActivity extends AppCompatActivity {
     };
 
     private WebView webView;
+    private Updater updater;
     private String pendingGeoOrigin;
     private GeolocationPermissions.Callback pendingGeoCallback;
 
@@ -108,6 +109,11 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        if (savedInstanceState == null) {
+            updater = new Updater(this);
+            updater.checkInBackground();
+        }
+
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
@@ -150,6 +156,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (updater != null) {
+            updater.shutdown();
+        }
         if (webView != null) {
             webView.destroy();
         }
