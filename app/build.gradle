@@ -29,4 +29,7 @@ android {
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.webkit:webkit:1.11.0'
+    // appcompat pulls kotlin-stdlib 1.8.22, webkit pulls kotlin-stdlib-jdk7/jdk8 1.6.21.
+    // The BOM aligns all three so checkDebugDuplicateClasses passes.
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
 }
