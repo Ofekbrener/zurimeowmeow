@@ -2,182 +2,130 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>London Guide</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <style>
-  :root { --red:#C8102E; --navy:#012169; --bg:#f4f5f8; --card:#fff; --ink:#1b1f2a; --muted:#5b6275; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:var(--navy); color:#fff; padding:20px 16px 14px; position:sticky; top:0; z-index:5; box-shadow:0 2px 8px rgba(0,0,0,.2); }
-  header h1 { margin:0 0 4px; font-size:22px; }
-  header p { margin:0 0 12px; font-size:13px; opacity:.8; }
-  #search { width:100%; padding:10px 12px; border-radius:10px; border:0; font-size:15px; }
-  #chips { display:flex; gap:8px; overflow-x:auto; padding:10px 0 2px; scrollbar-width:none; }
-  #chips::-webkit-scrollbar { display:none; }
-  .chip { flex:none; border:1px solid rgba(255,255,255,.5); background:transparent; color:#fff; padding:6px 12px; border-radius:16px; font-size:13px; }
-  .chip.on { background:var(--red); border-color:var(--red); }
-  main { padding:14px; display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); }
-  .card { background:var(--card); border-radius:14px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,.08); display:flex; flex-direction:column; }
-  .photo { position:relative; aspect-ratio:16/10; background:linear-gradient(135deg,var(--navy),var(--red)); }
-  .photo img { width:100%; height:100%; object-fit:cover; display:block; opacity:0; transition:opacity .3s; }
-  .photo img.ok { opacity:1; }
-  .photo .ph { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:44px; }
-  .photo img.ok + .ph { display:none; }
-  .num { position:absolute; top:10px; left:10px; background:rgba(0,0,0,.6); color:#fff; font-size:12px; font-weight:600; padding:3px 8px; border-radius:10px; }
-  .body { padding:12px 14px 14px; display:flex; flex-direction:column; gap:6px; flex:1; }
-  .body h2 { margin:0; font-size:18px; }
-  .meta { font-size:12px; color:var(--muted); }
-  .desc { font-size:14px; line-height:1.45; margin:0; }
-  .tip { font-size:13px; background:#fff4e5; border-left:3px solid #f0a020; padding:6px 8px; border-radius:4px; margin:0; }
-  .btns { display:flex; gap:8px; margin-top:auto; padding-top:8px; }
-  .btns a { flex:1; text-align:center; text-decoration:none; padding:10px 6px; border-radius:10px; font-size:14px; font-weight:600; }
-  .go { background:var(--red); color:#fff; }
-  .map { background:#e8ebf3; color:var(--navy); }
-  .credit { font-size:10px; color:var(--muted); }
-  .credit a { color:inherit; }
-  #empty { display:none; text-align:center; color:var(--muted); padding:40px; }
-  footer { text-align:center; font-size:11px; color:var(--muted); padding:8px 16px 24px; }
+  :root { --red:#C8102E; --navy:#012169; }
+  html, body, #map { margin:0; height:100%; width:100%; }
+  body { font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif; }
+  .pin { width:30px; height:30px; border-radius:50%; background:var(--red); color:#fff; border:2px solid #fff;
+         box-shadow:0 2px 6px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center;
+         font-weight:700; font-size:14px; }
+  .me { width:16px; height:16px; border-radius:50%; background:#1a73e8; border:3px solid #fff; box-shadow:0 0 0 6px rgba(26,115,232,.25); }
+  .leaflet-popup-content { margin:0; width:260px !important; }
+  .leaflet-popup-content-wrapper { padding:0; overflow:hidden; border-radius:14px; }
+  .pop .photo { height:140px; background:linear-gradient(135deg,var(--navy),var(--red)); display:flex; align-items:center; justify-content:center; font-size:40px; }
+  .pop .photo img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pop .body { padding:10px 12px 12px; }
+  .pop h2 { margin:0 0 2px; font-size:16px; }
+  .pop .meta { font-size:12px; color:#5b6275; margin-bottom:6px; }
+  .pop p { margin:0 0 6px; font-size:13px; line-height:1.4; }
+  .pop .tip { background:#fff4e5; border-left:3px solid #f0a020; padding:5px 7px; border-radius:4px; }
+  .pop .go { display:block; text-align:center; background:var(--red); color:#fff !important; text-decoration:none;
+             padding:10px; border-radius:10px; font-weight:600; font-size:14px; margin-top:8px; }
+  #title { position:absolute; z-index:1000; top:calc(10px + env(safe-area-inset-top)); left:10px; right:60px;
+           background:var(--navy); color:#fff; padding:8px 12px; border-radius:12px; font-size:15px; font-weight:600;
+           box-shadow:0 2px 8px rgba(0,0,0,.3); }
+  #title small { display:block; font-weight:400; font-size:11px; opacity:.8; }
+  #locate { position:absolute; z-index:1000; right:10px; bottom:calc(30px + env(safe-area-inset-bottom)); width:48px; height:48px;
+            border-radius:50%; border:0; background:#fff; font-size:22px; box-shadow:0 2px 8px rgba(0,0,0,.3); }
 </style>
 </head>
 <body>
-<header>
-  <h1>🇬🇧 London Guide</h1>
-  <p>23 places to see. Tap Directions to navigate with Google Maps.</p>
-  <input id="search" type="search" placeholder="Search places…" autocomplete="off">
-  <div id="chips"></div>
-</header>
-<main id="list"></main>
-<div id="empty">No places match.</div>
-<footer>Photos and summaries from Wikipedia (CC BY-SA). Maps by Google.</footer>
-
+<div id="map"></div>
+<div id="title">🇬🇧 London: 12 must-sees<small>Tap a pin for details and directions</small></div>
+<button id="locate" aria-label="Show my location">📍</button>
+<script src="leaflet/leaflet.js"></script>
 <script>
+// Numbered in a walking order: Westminster and the West End, then the City, then South Kensington.
 const PLACES = [
-  { name:"Big Ben & Houses of Parliament", wiki:"Big_Ben", q:"Big Ben, London", area:"Westminster", icon:"🕰️", time:"30 min",
-    desc:"The Elizabeth Tower clock and the Gothic Palace of Westminster on the Thames.", tip:"Best photos from Westminster Bridge or the South Bank at sunset." },
-  { name:"Westminster Abbey", wiki:"Westminster_Abbey", q:"Westminster Abbey, London", area:"Westminster", icon:"⛪", time:"1.5 h",
-    desc:"Coronation church since 1066 and resting place of monarchs, poets and scientists.", tip:"Book online to skip the queue. Closed to tourists on Sundays." },
-  { name:"Buckingham Palace", wiki:"Buckingham_Palace", q:"Buckingham Palace, London", area:"Westminster", icon:"👑", time:"1 h",
-    desc:"The King's London residence. State Rooms open to visitors in summer.", tip:"Changing of the Guard at 11:00 on set days. Check the schedule and arrive early." },
-  { name:"Trafalgar Square", wiki:"Trafalgar_Square", q:"Trafalgar Square, London", area:"West End", icon:"🦁", time:"30 min",
-    desc:"Nelson's Column, the bronze lions and the National Gallery's free collection.", tip:"The National Gallery is free. Van Gogh's Sunflowers is in room 43." },
-  { name:"Piccadilly Circus", wiki:"Piccadilly_Circus", q:"Piccadilly Circus, London", area:"West End", icon:"💡", time:"20 min",
-    desc:"Famous junction with giant digital billboards and the Eros statue.", tip:"Walk on to Regent Street and Soho for shops and food." },
-  { name:"Covent Garden", wiki:"Covent_Garden", q:"Covent Garden Market, London", area:"West End", icon:"🎭", time:"1 h",
-    desc:"Market hall, street performers, boutiques and the Royal Opera House.", tip:"Street shows run all day in the West Piazza." },
-  { name:"British Museum", wiki:"British_Museum", q:"British Museum, London", area:"Bloomsbury", icon:"🏛️", time:"2–3 h",
-    desc:"Two million years of history, including the Rosetta Stone and Egyptian mummies.", tip:"Free entry. Go straight to rooms 4 and 62 to beat the crowds." },
-  { name:"London Eye", wiki:"London_Eye", q:"London Eye, London", area:"South Bank", icon:"🎡", time:"45 min",
-    desc:"135 m observation wheel with views over Parliament and the city.", tip:"A 30 minute rotation. Book a timed slot online for a lower price." },
-  { name:"Tate Modern", wiki:"Tate_Modern", q:"Tate Modern, London", area:"South Bank", icon:"🖼️", time:"1.5 h",
-    desc:"Modern art inside a former power station on the river.", tip:"Free. The 10th floor viewing level looks across to St Paul's." },
-  { name:"Shakespeare's Globe", wiki:"Shakespeare%27s_Globe", q:"Shakespeare's Globe, London", area:"South Bank", icon:"🎭", time:"1 h",
-    desc:"Reconstruction of the open-air theatre where Shakespeare's plays were staged.", tip:"Standing 'groundling' tickets cost about £5." },
-  { name:"Borough Market", wiki:"Borough_Market", q:"Borough Market, London", area:"South Bank", icon:"🥘", time:"1 h",
-    desc:"London's oldest food market, packed with street food stalls.", tip:"Come hungry before 12:00. Some traders close on Mondays." },
-  { name:"The Shard", wiki:"The_Shard", q:"The Shard, London", area:"South Bank", icon:"🏙️", time:"1 h",
-    desc:"310 m glass skyscraper with the city's highest viewing platform.", tip:"A drink at a bar on floors 31 to 52 costs less than the viewing deck." },
-  { name:"St Paul's Cathedral", wiki:"St_Paul%27s_Cathedral", q:"St Paul's Cathedral, London", area:"City", icon:"⛪", time:"1.5 h",
-    desc:"Christopher Wren's domed masterpiece with the Whispering Gallery.", tip:"Climb 528 steps to the Golden Gallery for a 360° view." },
-  { name:"Tower of London", wiki:"Tower_of_London", q:"Tower of London", area:"City", icon:"🏰", time:"2–3 h",
-    desc:"Norman fortress, royal prison and home of the Crown Jewels.", tip:"Join a free Yeoman Warder tour, included with your ticket." },
-  { name:"Tower Bridge", wiki:"Tower_Bridge", q:"Tower Bridge, London", area:"City", icon:"🌉", time:"45 min",
-    desc:"Victorian bascule bridge with a glass-floor high-level walkway.", tip:"Bridge lift times are published online. Watch from the riverside." },
-  { name:"Natural History Museum", wiki:"Natural_History_Museum,_London", q:"Natural History Museum, London", area:"Kensington", icon:"🦕", time:"2 h",
-    desc:"Dinosaurs, a blue whale skeleton and a cathedral-like Victorian hall.", tip:"Free. Use the Exhibition Road entrance for shorter lines." },
-  { name:"Victoria and Albert Museum", wiki:"Victoria_and_Albert_Museum", q:"Victoria and Albert Museum, London", area:"Kensington", icon:"🏺", time:"2 h",
-    desc:"World's leading museum of art, design and fashion.", tip:"Free. The courtyard café is a good break spot." },
-  { name:"Hyde Park", wiki:"Hyde_Park,_London", q:"Hyde Park, London", area:"Kensington", icon:"🌳", time:"1–2 h",
-    desc:"350 acres of green space with the Serpentine lake and Speakers' Corner.", tip:"Rent a pedal boat on the Serpentine in summer." },
-  { name:"Kensington Palace", wiki:"Kensington_Palace", q:"Kensington Palace, London", area:"Kensington", icon:"🏯", time:"1.5 h",
-    desc:"Birthplace of Queen Victoria, with sunken gardens and royal exhibitions.", tip:"Combine with a walk through Kensington Gardens." },
-  { name:"Portobello Road Market", wiki:"Portobello_Road_Market", q:"Portobello Road Market, London", area:"Notting Hill", icon:"🛍️", time:"1.5 h",
-    desc:"Antiques, vintage clothes and food along Notting Hill's colourful streets.", tip:"Saturday is the main antiques day." },
-  { name:"Camden Market", wiki:"Camden_Market", q:"Camden Market, London", area:"North London", icon:"🎸", time:"1.5 h",
-    desc:"Alternative fashion, crafts and global street food by Regent's Canal.", tip:"Walk the canal towpath to Little Venice afterwards." },
-  { name:"Royal Observatory Greenwich", wiki:"Royal_Observatory,_Greenwich", q:"Royal Observatory Greenwich, London", area:"Greenwich", icon:"🔭", time:"2 h",
-    desc:"Home of the Prime Meridian, where you can stand in two hemispheres at once.", tip:"Take the Thames Clipper boat from central London to get here." },
-  { name:"Kew Gardens", wiki:"Kew_Gardens", q:"Kew Gardens, London", area:"West London", icon:"🌺", time:"3 h",
-    desc:"UNESCO-listed botanic gardens with Victorian glasshouses and a treetop walkway.", tip:"Reach it on the District line to Kew Gardens station." }
+  { name:"Buckingham Palace", wiki:"Buckingham_Palace", ll:[51.5014,-0.1419], icon:"👑", time:"45 min",
+    desc:"The King's London home.", tip:"Changing of the Guard at 11:00 on set days. Arrive by 10:30." },
+  { name:"Westminster Abbey", wiki:"Westminster_Abbey", ll:[51.4993,-0.1273], icon:"⛪", time:"1.5 h",
+    desc:"Coronation church since 1066.", tip:"Book online. Closed to visitors on Sundays." },
+  { name:"Big Ben & Parliament", wiki:"Big_Ben", ll:[51.5007,-0.1246], icon:"🕰️", time:"20 min",
+    desc:"The clock tower and the Palace of Westminster.", tip:"Best photo from Westminster Bridge." },
+  { name:"London Eye", wiki:"London_Eye", ll:[51.5033,-0.1196], icon:"🎡", time:"45 min",
+    desc:"135 m wheel with views over the whole city.", tip:"Book a timed slot online. It is cheaper." },
+  { name:"Trafalgar Square", wiki:"Trafalgar_Square", ll:[51.5080,-0.1281], icon:"🦁", time:"45 min",
+    desc:"Nelson's Column and the free National Gallery.", tip:"See Van Gogh's Sunflowers in room 43." },
+  { name:"Covent Garden", wiki:"Covent_Garden", ll:[51.5117,-0.1240], icon:"🎭", time:"1 h",
+    desc:"Market hall, street shows, shops and cafés.", tip:"Good lunch stop between sights." },
+  { name:"British Museum", wiki:"British_Museum", ll:[51.5194,-0.1270], icon:"🏛️", time:"2 h",
+    desc:"The Rosetta Stone, mummies and world history.", tip:"Free. Rooms 4 and 62 first." },
+  { name:"St Paul's Cathedral", wiki:"St_Paul%27s_Cathedral", ll:[51.5138,-0.0984], icon:"⛪", time:"1.5 h",
+    desc:"Wren's great dome and the Whispering Gallery.", tip:"Climb to the Golden Gallery for the view." },
+  { name:"Borough Market", wiki:"Borough_Market", ll:[51.5055,-0.0910], icon:"🥘", time:"1 h",
+    desc:"London's oldest food market.", tip:"Come hungry, before 12:00." },
+  { name:"Tower Bridge", wiki:"Tower_Bridge", ll:[51.5055,-0.0754], icon:"🌉", time:"30 min",
+    desc:"The famous Victorian bridge over the Thames.", tip:"Walk across. The glass floor walkway is optional." },
+  { name:"Tower of London", wiki:"Tower_of_London", ll:[51.5081,-0.0759], icon:"🏰", time:"2.5 h",
+    desc:"Norman fortress and the Crown Jewels.", tip:"Join the free Yeoman Warder tour." },
+  { name:"Natural History Museum", wiki:"Natural_History_Museum,_London", ll:[51.4967,-0.1764], icon:"🦕", time:"2 h",
+    desc:"Dinosaurs and a blue whale in a Victorian hall.", tip:"Free. Use the Exhibition Road entrance." }
 ];
 
-const enc = encodeURIComponent;
-const dirUrl = p => "https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" + enc(p.q);
-const mapUrl = p => "https://www.google.com/maps/search/?api=1&query=" + enc(p.q);
-const wikiUrl = p => "https://en.wikipedia.org/wiki/" + p.wiki;
+const map = L.map("map", { zoomControl:false, attributionControl:true }).setView([51.507, -0.115], 13);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+  subdomains:"abcd", maxZoom:19,
+  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'
+}).addTo(map);
+
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dirUrl = p => "https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" + encodeURIComponent(p.name + ", London");
 
-const list = document.getElementById("list");
-list.innerHTML = PLACES.map((p, i) => `
-  <article class="card" data-area="${esc(p.area)}" data-text="${esc((p.name + " " + p.area + " " + p.desc).toLowerCase())}">
-    <div class="photo">
-      <img alt="${esc(p.name)}" data-wiki="${p.wiki}" referrerpolicy="no-referrer">
-      <div class="ph">${p.icon}</div>
-      <span class="num">${i + 1}</span>
-    </div>
-    <div class="body">
-      <h2>${esc(p.name)}</h2>
-      <div class="meta">📍 ${esc(p.area)} · ⏱ ${esc(p.time)}</div>
-      <p class="desc">${esc(p.desc)}</p>
-      <p class="tip">💡 ${esc(p.tip)}</p>
-      <div class="btns">
-        <a class="go" href="${dirUrl(p)}">🧭 Directions</a>
-        <a class="map" href="${mapUrl(p)}">🗺️ Map</a>
-      </div>
-      <div class="credit">Photo: <a href="${wikiUrl(p)}">Wikipedia</a></div>
-    </div>
-  </article>`).join("");
-
-// Filters
-const areas = ["All", ...new Set(PLACES.map(p => p.area))];
-const chips = document.getElementById("chips");
-let area = "All";
-chips.innerHTML = areas.map(a => `<button class="chip${a === "All" ? " on" : ""}" data-a="${esc(a)}">${esc(a)}</button>`).join("");
-chips.addEventListener("click", e => {
-  const b = e.target.closest(".chip"); if (!b) return;
-  area = b.dataset.a;
-  chips.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b));
-  filter();
-});
-const search = document.getElementById("search");
-search.addEventListener("input", filter);
-function filter() {
-  const q = search.value.trim().toLowerCase();
-  let shown = 0;
-  list.querySelectorAll(".card").forEach(c => {
-    const ok = (area === "All" || c.dataset.area === area) && (!q || c.dataset.text.includes(q));
-    c.style.display = ok ? "" : "none";
-    if (ok) shown++;
-  });
-  document.getElementById("empty").style.display = shown ? "none" : "block";
-}
-
-// Photos: the Wikipedia REST summary gives each article's lead image.
-// URLs are cached in localStorage so later launches skip the lookup.
+// Photos: the Wikipedia REST summary gives each article's lead image. Cached in localStorage.
 const CACHE_KEY = "lg-photos-v1";
 const cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}");
-function show(img, src) {
-  img.onload = () => img.classList.add("ok");
-  img.onerror = () => { delete cache[img.dataset.wiki]; localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); };
-  img.src = src;
+async function photoUrl(t) {
+  if (cache[t]) return cache[t];
+  const r = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + t);
+  if (!r.ok) throw new Error(r.status);
+  const d = await r.json();
+  const src = (d.thumbnail && d.thumbnail.source) || (d.originalimage && d.originalimage.source);
+  if (!src) throw new Error("no image");
+  cache[t] = src; localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+  return src;
 }
-async function loadPhoto(img) {
-  const t = img.dataset.wiki;
-  if (cache[t]) { show(img, cache[t]); return; }
+
+PLACES.forEach((p, i) => {
+  const icon = L.divIcon({ className:"", html:`<div class="pin">${i + 1}</div>`, iconSize:[30,30], iconAnchor:[15,15], popupAnchor:[0,-16] });
+  const html = `<div class="pop">
+      <div class="photo" data-wiki="${p.wiki}">${p.icon}</div>
+      <div class="body">
+        <h2>${i + 1}. ${esc(p.name)}</h2>
+        <div class="meta">⏱ ${esc(p.time)}</div>
+        <p>${esc(p.desc)}</p>
+        <p class="tip">💡 ${esc(p.tip)}</p>
+        <a class="go" href="${dirUrl(p)}">🧭 Directions in Google Maps</a>
+      </div></div>`;
+  L.marker(p.ll, { icon, title:p.name }).addTo(map).bindPopup(html, { maxWidth:260, minWidth:260, autoPanPadding:[20,80] });
+});
+
+map.on("popupopen", async e => {
+  const box = e.popup.getElement().querySelector(".photo[data-wiki]");
+  if (!box || box.dataset.done) return;
+  box.dataset.done = "1";
   try {
-    const r = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + t);
-    if (!r.ok) return;
-    const d = await r.json();
-    const src = (d.thumbnail && d.thumbnail.source) || (d.originalimage && d.originalimage.source);
-    if (!src) return;
-    cache[t] = src;
-    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-    show(img, src);
-  } catch (e) { /* offline: keep the emoji placeholder */ }
-}
-const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
-  if (e.isIntersecting) { io.unobserve(e.target); loadPhoto(e.target); }
-}), { rootMargin: "300px" }) : null;
-document.querySelectorAll("img[data-wiki]").forEach(img => io ? io.observe(img) : loadPhoto(img));
+    const img = new Image();
+    img.alt = ""; img.referrerPolicy = "no-referrer";
+    img.onload = () => { box.textContent = ""; box.appendChild(img); };
+    img.src = await photoUrl(box.dataset.wiki);
+  } catch (err) { /* offline: keep the emoji */ }
+});
+
+// "Where am I": blue dot, then fit it with the pins.
+let me = null;
+document.getElementById("locate").addEventListener("click", () => {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    const ll = [pos.coords.latitude, pos.coords.longitude];
+    if (!me) me = L.marker(ll, { icon:L.divIcon({ className:"", html:'<div class="me"></div>', iconSize:[22,22], iconAnchor:[11,11] }) }).addTo(map);
+    else me.setLatLng(ll);
+    map.setView(ll, Math.max(map.getZoom(), 15));
+  }, () => alert("Location unavailable. Turn on location for London Guide."), { enableHighAccuracy:true, timeout:10000 });
+});
 </script>
 </body>
 </html>
